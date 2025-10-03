@@ -1,0 +1,34 @@
+version: "3.8"
+
+services:
+  web:
+    build: .
+    container_name: fastapi-app
+    ports:
+      - "8000:8000"
+      - "5678:5678" # debugpy port
+    volumes:
+      - ./app:/app/app
+      - ./data:/app/data
+      - ./main.py:/app/main.py
+      - ./tests:/app/tests
+      - ./helpers:/app/helpers
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DEBUG=true
+    command: python -Xfrozen_modules=off -m debugpy --listen 0.0.0.0:5678 -m uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+
+  test:
+    build: .
+    container_name: test-runner
+    volumes:
+      - ./app:/app/app
+      - ./main.py:/app/main.py
+      - ./tests:/app/tests
+      - ./helpers:/app/helpers
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: pytest tests/ -v
+    depends_on:
+      - web
